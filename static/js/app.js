@@ -282,13 +282,19 @@ async function showPodium() {
   const list = document.querySelector("#podium-list");
   const currentPlayer = players.find(player => player.id === data.selectedProfileId) || selectedProfile;
   cards.innerHTML = players.slice(0, 3).map(player => `<article class="podium-card place-${player.position}${player.id === currentPlayer?.id ? " is-player" : ""}"><span>${player.position === 1 ? "🥇" : player.position === 2 ? "🥈" : "🥉"}</span><div>${avatarMarkup(player.avatar, player.name)}</div><strong>${escapeHtml(player.name)}</strong><b>${player.totalScore} ⭐</b></article>`).join("");
-  list.innerHTML = players.map(player => `<li><span>#${player.position} ${avatarMarkup(player.avatar, player.name)} ${escapeHtml(player.name)}</span><b>${player.totalScore} ⭐</b><em>✓ ${player.averageAccuracy}%</em></li>`).join("");
+  list.innerHTML = players.map(player => `<li class="${player.id === currentPlayer?.id ? "is-player" : ""}"><span>#${player.position} ${avatarMarkup(player.avatar, player.name)} ${escapeHtml(player.name)}</span><b>${player.totalScore} ⭐</b><em>✓ ${player.averageAccuracy}%</em></li>`).join("");
   const arrival = document.querySelector("#podium-arrival");
   arrival.textContent = currentPlayer ? `¡${currentPlayer.name}! Quedaste en el puesto #${currentPlayer.position}` : "¡Resultados guardados!";
   arrival.classList.remove("drop-in"); void arrival.offsetWidth; arrival.classList.add("drop-in");
+  const overlay = document.querySelector("#podium-overlay");
+  overlay.scrollTo({ top: 0 });
   podiumOpen = true;
   screenMode = "podium";
-  document.querySelector("#podium-overlay").classList.remove("hidden");
+  overlay.classList.remove("hidden");
+  // Si no entró al podio, la pantalla baja sola hasta su fila resaltada.
+  if (currentPlayer?.position > 3) {
+    setTimeout(() => list.querySelector(".is-player")?.scrollIntoView({ behavior: "smooth", block: "center" }), 900);
+  }
 }
 async function advanceRound() {
   if (!gameActive) return;
