@@ -12,6 +12,7 @@ const BLE_CHANNEL_UUID = "5d8f6d58-7190-4c4d-9f9e-910daebaa002";
 let bluetoothDevice = null, bluetoothChannel = null, bluetoothWrite = Promise.resolve(), lastHardwareFeedback = "", hardwareErrorActive = false, lastErrorFeedbackAt = 0;
 const lastButtonPressedAt = [0, 0, 0, 0];
 const BUTTON_DEBOUNCE_MS = 220;
+let buttonTransitionUntil = 0;
 let podiumOpen = false;
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[char]));
 const avatarMarkup = (avatar, name) => String(avatar || "").startsWith("/static/assets/avatars/")
@@ -175,14 +176,17 @@ function paintProfiles() {
 }
 async function showProfileSelection() {
   clearTimers(); camera?.stop(); gameActive = false; savingResult = false; screenMode = "profiles";
-  const data = await safely(getProfiles);
-  if (data) { profiles = data.profiles; selectedProfile = profiles.find(profile => profile.id === data.selectedProfileId) || null; }
   paintProfiles();
   document.querySelector("#profile-grid").classList.remove("hidden");
   document.querySelector("#start-heading").textContent = "Elige tu aventurero";
   document.querySelector("#start-copy").textContent = "Usa los botones 1, 2, 3 o 4 para elegirlo.";
   document.querySelector("#begin-player-flow").classList.add("hidden");
   showState("start-state");
+  const data = await safely(getProfiles);
+  if (data && screenMode === "profiles") {
+    profiles = data.profiles;
+    selectedProfile = profiles.find(profile => profile.id === data.selectedProfileId) || null;
+  }
 }
 async function showWelcome() {
   clearTimers(); camera?.stop(); stopHardwareFeedback(); gameActive = false; savingResult = false; screenMode = "welcome";
@@ -195,8 +199,10 @@ async function showWelcome() {
   showState("start-state");
 }
 function chooseProfile(avatarId) {
+  if (screenMode !== "profiles") return;
   selectedAvatar = AVATARS.find(avatar => avatar[0] === avatarId) || null;
   if (!selectedAvatar) return;
+  buttonTransitionUntil = performance.now() + 350;
   playerCode = ""; characterIndex = -1; screenMode = "id-entry";
   showAvatar("#id-avatar", selectedAvatar[2], selectedAvatar[1]);
   document.querySelector("#id-name").textContent = selectedAvatar[1];
@@ -308,6 +314,7 @@ async function advanceRound() {
 // El puente físico (Bluetooth o Serial) solo debe llamar press(1..4).
 window.RimayMakiControls = { press(buttonNumber) {
   const button = Number(buttonNumber);
+  if (performance.now() < buttonTransitionUntil) return;
   if (screenMode === "welcome") {
     if (button === 1) return showProfileSelection();
     return;
