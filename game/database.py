@@ -55,7 +55,7 @@ class GameDatabase:
 
     def _reset_previous_ranking_once(self, connection) -> None:
         """Elimina los registros de las pruebas anteriores una única vez."""
-        reset_key = "ranking_reset_precision_v1"
+        reset_key = "ranking_reset_podium_v2"
         if self._execute(connection, "SELECT 1 FROM app_settings WHERE key = ?", (reset_key,)).fetchone():
             return
         self._execute(connection, "DELETE FROM player_results")
