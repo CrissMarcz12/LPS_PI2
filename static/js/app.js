@@ -9,7 +9,7 @@ let camera, autoRetryTimer, autoNextTimer, gameActive = false, savingResult = fa
 let profiles = [], selectedProfile = null, selectedAvatar = null, playerCode = "", characterIndex = -1, screenMode = "profiles", soundEnabled = true, lastSavedScore = -1;
 const BLE_SERVICE_UUID = "5d8f6d58-7190-4c4d-9f9e-910daebaa001";
 const BLE_CHANNEL_UUID = "5d8f6d58-7190-4c4d-9f9e-910daebaa002";
-let bluetoothDevice = null, bluetoothChannel = null, bluetoothWrite = Promise.resolve(), lastHardwareFeedback = "", hardwareErrorActive = false, lastErrorSoundRound = -1;
+let bluetoothDevice = null, bluetoothChannel = null, bluetoothWrite = Promise.resolve(), lastHardwareFeedback = "", hardwareErrorActive = false, lastErrorFeedbackAt = 0;
 const lastButtonPressedAt = [0, 0, 0, 0];
 const BUTTON_DEBOUNCE_MS = 220;
 let podiumOpen = false;
@@ -48,6 +48,7 @@ function toggleSound() {
 function stopHardwareFeedback() {
   if (hardwareErrorActive) sendToEsp32("DETENER_ERROR");
   hardwareErrorActive = false;
+  lastErrorFeedbackAt = 0;
 }
 function handleBluetoothMessage(event) {
   const message = new TextDecoder().decode(event.target.value).trim().toUpperCase();
@@ -76,38 +77,60 @@ async function connectBluetooth() {
   if (bluetoothConnected()) return;
   try {
     setBluetoothStatus("Busca RIMAYMAKI-ESP32…");
-    bluetoothDevice = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE_SERVICE_UUID] }] });
-    bluetoothDevice.addEventListener("gattserverdisconnected", handleBluetoothDisconnect);
-    const server = await bluetoothDevice.gatt.connect();
-    const service = await server.getPrimaryService(BLE_SERVICE_UUID);
-    bluetoothChannel = await service.getCharacteristic(BLE_CHANNEL_UUID);
-    await bluetoothChannel.startNotifications();
-    bluetoothChannel.addEventListener("characteristicvaluechanged", handleBluetoothMessage);
-    setBluetoothStatus("Control ESP32 conectado", true);
-    paintSound(soundEnabled);
-    sendToEsp32(soundEnabled ? "SILENCIO_OFF" : "SILENCIO_ON");
-    sendToEsp32("PING");
+    const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE_SERVICE_UUID] }] });
+    await activateBluetoothDevice(device);
   } catch (error) {
     console.warn("Bluetooth no conectado", error);
     setBluetoothStatus(error?.name === "NotFoundError" ? "No se eligió un ESP32." : "No se pudo conectar al ESP32.");
   }
 }
+async function activateBluetoothDevice(device) {
+  bluetoothDevice = device;
+  bluetoothDevice.removeEventListener("gattserverdisconnected", handleBluetoothDisconnect);
+  bluetoothDevice.addEventListener("gattserverdisconnected", handleBluetoothDisconnect);
+  const server = bluetoothDevice.gatt.connected ? bluetoothDevice.gatt : await bluetoothDevice.gatt.connect();
+  const service = await server.getPrimaryService(BLE_SERVICE_UUID);
+  bluetoothChannel = await service.getCharacteristic(BLE_CHANNEL_UUID);
+  await bluetoothChannel.startNotifications();
+  bluetoothChannel.removeEventListener("characteristicvaluechanged", handleBluetoothMessage);
+  bluetoothChannel.addEventListener("characteristicvaluechanged", handleBluetoothMessage);
+  setBluetoothStatus("Control ESP32 conectado", true);
+  paintSound(soundEnabled);
+  sendToEsp32(soundEnabled ? "SILENCIO_OFF" : "SILENCIO_ON");
+  sendToEsp32("PING");
+}
+async function reconnectKnownBluetooth() {
+  // Solo funciona después de una autorización previa en este mismo Chrome.
+  // Si el navegador no admite getDevices, el botón manual sigue disponible.
+  if (!navigator.bluetooth?.getDevices || bluetoothConnected()) return;
+  try {
+    const devices = await navigator.bluetooth.getDevices();
+    const device = devices.find(item => item.name === "RIMAYMAKI-ESP32");
+    if (!device) return;
+    setBluetoothStatus("Reconectando RIMAYMAKI-ESP32…");
+    await activateBluetoothDevice(device);
+  } catch (error) {
+    console.info("Reconexión automática no disponible", error);
+  }
+}
 function syncHardwareFeedback(state) {
   if (!bluetoothConnected() || !state?.result) return;
   const key = `${state.result}:${state.currentRound}:${state.correctAnswers}:${state.wrongAnswers}:${state.score}`;
-  if (state.result !== "incorrect" && hardwareErrorActive) stopHardwareFeedback();
-  if (key === lastHardwareFeedback) return;
-  if (state.result === "correct") { lastHardwareFeedback = key; sendToEsp32("BIEN"); }
+  if (["correct", "no_hand"].includes(state.result) && hardwareErrorActive) stopHardwareFeedback();
   if (state.result === "incorrect") {
-    // Una postura equivocada puede seguir frente a la cámara varios frames.
-    // Solo avisamos una vez por letra para que el buzzer no sea insistente.
-    if (lastErrorSoundRound !== state.currentRound) {
-      lastErrorSoundRound = state.currentRound;
+    // La cámara reinicia el intento automáticamente. Repetimos la señal cada
+    // poco tiempo mientras siga mal, sin enviar una orden en cada fotograma.
+    const now = performance.now();
+    if (!lastErrorFeedbackAt || now - lastErrorFeedbackAt >= 1400) {
+      lastErrorFeedbackAt = now;
       hardwareErrorActive = true;
       sendToEsp32("MAL");
     }
     lastHardwareFeedback = key;
+    return;
   }
+  if (key === lastHardwareFeedback) return;
+  if (state.result === "correct") { lastHardwareFeedback = key; sendToEsp32("BIEN"); }
 }
 
 function clearTimers() {
@@ -231,7 +254,7 @@ async function startActivity() {
   if (!selectedProfile) return showWelcome();
   clearTimers(); camera?.stop(); stopHardwareFeedback();
   lastSavedScore = -1;
-  savingResult = false; lastErrorSoundRound = -1;
+  savingResult = false; lastErrorFeedbackAt = 0;
   lastHardwareFeedback = "";
   hardwareErrorActive = false;
   const state = await safely(restartGame);
@@ -263,8 +286,12 @@ async function showPodium() {
   const players = data.profiles || [];
   const cards = document.querySelector("#podium-cards");
   const list = document.querySelector("#podium-list");
-  cards.innerHTML = players.slice(0, 3).map(player => `<article class="podium-card place-${player.position}"><span>${player.position === 1 ? "🥇" : player.position === 2 ? "🥈" : "🥉"}</span><div>${avatarMarkup(player.avatar, player.name)}</div><strong>${escapeHtml(player.name)}</strong><b>${player.totalScore} ⭐</b></article>`).join("");
+  const currentPlayer = players.find(player => player.id === data.selectedProfileId) || selectedProfile;
+  cards.innerHTML = players.slice(0, 3).map(player => `<article class="podium-card place-${player.position}${player.id === currentPlayer?.id ? " is-player" : ""}"><span>${player.position === 1 ? "🥇" : player.position === 2 ? "🥈" : "🥉"}</span><div>${avatarMarkup(player.avatar, player.name)}</div><strong>${escapeHtml(player.name)}</strong><b>${player.totalScore} ⭐</b></article>`).join("");
   list.innerHTML = players.map(player => `<li><span>#${player.position} ${avatarMarkup(player.avatar, player.name)} ${escapeHtml(player.name)}</span><b>${player.totalScore} ⭐</b><em>✓ ${player.averageAccuracy}%</em></li>`).join("");
+  const arrival = document.querySelector("#podium-arrival");
+  arrival.textContent = currentPlayer ? `¡${currentPlayer.name}! Quedaste en el puesto #${currentPlayer.position}` : "¡Resultados guardados!";
+  arrival.classList.remove("drop-in"); void arrival.offsetWidth; arrival.classList.add("drop-in");
   podiumOpen = true;
   document.querySelector("#podium-overlay").classList.remove("hidden");
 }
@@ -323,3 +350,4 @@ document.querySelector("#play-again").addEventListener("click", showProfileSelec
 document.querySelector("#begin-player-flow").addEventListener("click", showProfileSelection);
 document.addEventListener("fullscreenchange", () => { const active = Boolean(document.fullscreenElement); document.body.classList.toggle("immersive", active); fullscreen.textContent = active ? "×" : "⛶"; fullscreen.setAttribute("aria-label", active ? "Salir de pantalla completa" : "Activar pantalla completa"); });
 showWelcome();
+reconnectKnownBluetooth();
