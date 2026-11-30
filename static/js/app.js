@@ -221,27 +221,21 @@ function confirmCharacter() {
   if (characterIndex < 0) characterIndex = 0;
   playerCode += ID_CHARACTERS[characterIndex];
   characterIndex = -1; paintCode();
-  if (playerCode.length === 4) showCustomizer();
+  if (playerCode.length === 4) {
+    const avatarIndex = Math.max(0, AVATARS.findIndex(avatar => avatar[0] === selectedAvatar?.[0]));
+    chooseTheme(THEMES[avatarIndex]?.[0] || "violet");
+  }
 }
 function eraseCharacter() {
   if (playerCode) playerCode = playerCode.slice(0, -1);
   characterIndex = -1; paintCode();
-}
-function showCustomizer() {
-  screenMode = "customize";
-  showAvatar("#custom-avatar", selectedAvatar[2], selectedAvatar[1]);
-  document.querySelector("#custom-name").textContent = `${selectedAvatar[1]}-${playerCode}`;
-  const themes = document.querySelector("#theme-grid");
-  themes.innerHTML = THEMES.map(([id, emoji, label], index) => `<button type="button" class="theme-choice theme-${id}" data-theme="${id}"><small>BOTÓN ${index + 1}</small><span>${emoji}</span><strong>${label}</strong></button>`).join("");
-  themes.querySelectorAll("[data-theme]").forEach(button => button.addEventListener("click", () => chooseTheme(button.dataset.theme)));
-  showState("customize-state");
 }
 async function chooseTheme(theme) {
   if (!selectedAvatar || playerCode.length !== 4) return;
   // Evita que una pulsación repetida cambie de color o inicie dos veces.
   screenMode = "starting";
   const response = await safely(() => selectProfile(selectedAvatar[0], playerCode, theme));
-  if (!response?.success) { showCustomizer(); return; }
+  if (!response?.success) { screenMode = "id-entry"; return; }
   selectedProfile = response.profile; profiles = response.profiles;
   await launchGame();
 }
@@ -319,7 +313,6 @@ window.RimayMakiControls = { press(buttonNumber) {
     if (button === 3) return eraseCharacter();
     if (button === 4) { playerCode = ""; characterIndex = -1; return paintCode(); }
   }
-  if (screenMode === "customize") return chooseTheme(THEMES[button - 1]?.[0]);
   if (screenMode === "podium") {
     if (button === 4) return showWelcome();
     return;

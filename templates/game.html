@@ -18,7 +18,6 @@
   <main id="app" aria-live="polite">
     <section id="start-state" class="start-state"><div class="start-orbit" aria-hidden="true"><i>★</i><i>✦</i><i>●</i></div><div class="start-brand">RM</div><p class="start-kicker">APRENDAMOS LENGUA DE SEÑAS</p><h1>RIMAY<span>MAKI</span></h1><h2 id="start-heading">Presiona botón 1 para comenzar</h2><p id="start-copy">Conecta el control y presiona el botón 1 para elegir tu aventurero.</p><button id="begin-player-flow" class="button primary" type="button">BOTÓN 1 · COMENZAR</button><div id="profile-grid" class="profile-grid hidden" aria-label="Elige un aventurero"></div><button id="bluetooth-connect" class="bluetooth-connect" type="button">⌁ CONECTAR ESP32</button><p id="bluetooth-status" class="bluetooth-status" role="status">Control Bluetooth sin conectar</p><button class="start-fullscreen" type="button">⛶ PANTALLA COMPLETA</button><a class="dashboard-link" href="/dashboard">🏆 VER PODIO</a></section>
     <section id="id-state" class="start-state hidden"><div class="start-orbit" aria-hidden="true"><i>★</i><i>✦</i><i>●</i></div><p class="start-kicker">TU IDENTIDAD DE JUEGO</p><div id="id-avatar" class="custom-avatar">🐻</div><h1 id="id-name">Maki</h1><h2>Elige tu nombre</h2><p><b>Botón 1:</b> cambia A, B, C… Z, 0…9.<br><b>Botón 2:</b> confirma y avanza.</p><strong id="player-code" class="player-code">• • • •</strong><p class="id-help">En laptop: cualquier tecla cambia la letra; <b>Enter</b> confirma.</p></section>
-    <section id="customize-state" class="start-state hidden"><div class="start-orbit" aria-hidden="true"><i>★</i><i>✦</i><i>●</i></div><p class="start-kicker">PERSONALIZA TU AVENTURA</p><div id="custom-avatar" class="custom-avatar">🌟</div><h1 id="custom-name">Killa</h1><h2>Elige tu color</h2><p>Presiona un botón de color para continuar.</p><div id="theme-grid" class="theme-grid" aria-label="Elige un color"></div><button class="start-fullscreen" type="button">⛶ PANTALLA COMPLETA</button></section>
     <section id="empty-state" class="empty-state hidden"><span class="empty-icon">✦</span><p class="eyebrow">PREPARA TU PRÁCTICA</p><h1>Aún no hay modelos</h1><p>No existen letras entrenadas disponibles para jugar.</p><a class="button secondary" href="/">Volver al inicio</a></section>
     <section id="game-state" class="hidden"><button id="exit-game" class="exit-game" type="button">SALIR ×</button>
       <div class="progress-track"><div id="progress-bar"></div></div>
@@ -41,6 +40,6 @@
     <section id="podium-overlay" class="podium-overlay hidden" aria-live="polite"><p class="eyebrow">RIMAYMAKI</p><h1>🏆 Podio general</h1><p id="podium-arrival" class="podium-arrival"></p><div id="podium-cards" class="podium-cards"></div><ol id="podium-list" class="podium-list"></ol><p>Presiona el <b>botón 4</b> para volver al inicio.</p></section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
-  <script type="module" src="{{ url_for('static', filename='js/app.js') }}?v=33"></script>
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}?v=34"></script>
 </body>
 </html>
