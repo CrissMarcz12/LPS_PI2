@@ -293,6 +293,7 @@ async function showPodium() {
   arrival.textContent = currentPlayer ? `¡${currentPlayer.name}! Quedaste en el puesto #${currentPlayer.position}` : "¡Resultados guardados!";
   arrival.classList.remove("drop-in"); void arrival.offsetWidth; arrival.classList.add("drop-in");
   podiumOpen = true;
+  screenMode = "podium";
   document.querySelector("#podium-overlay").classList.remove("hidden");
 }
 async function advanceRound() {
@@ -319,9 +320,13 @@ window.RimayMakiControls = { press(buttonNumber) {
     if (button === 4) { playerCode = ""; characterIndex = -1; return paintCode(); }
   }
   if (screenMode === "customize") return chooseTheme(THEMES[button - 1]?.[0]);
+  if (screenMode === "podium") {
+    if (button === 4) return showWelcome();
+    return;
+  }
   if (screenMode === "results") {
     if (button === 1) return showWelcome();
-    if (button === 4) return podiumOpen ? showWelcome() : showPodium();
+    if (button === 4) return showPodium();
     return;
   }
   if (!gameActive) return;

@@ -1,5 +1,6 @@
-.result-profile{display:flex;align-items:center;justify-content:center;gap:8px}
-.result-avatar{width:34px;height:34px;object-fit:contain;vertical-align:middle}
+.result-profile{display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(1.05rem,2.5vw,1.3rem)}
+.result-avatar{width:clamp(58px,10vw,82px);height:clamp(58px,10vw,82px);object-fit:contain;vertical-align:middle}
+.results-card .final-score strong{font-size:clamp(3.2rem,7vw,5.1rem)}
 .mini-ranking li{align-items:center}
 .mini-ranking li>span{display:flex;align-items:center;gap:6px}
 .mini-avatar{width:28px;height:28px;object-fit:contain;vertical-align:middle}
