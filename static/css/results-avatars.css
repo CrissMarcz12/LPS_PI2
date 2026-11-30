@@ -1,6 +1,6 @@
-.result-profile{display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(1.05rem,2.5vw,1.3rem)}
-.result-avatar{width:clamp(58px,10vw,82px);height:clamp(58px,10vw,82px);object-fit:contain;vertical-align:middle}
-.results-card .final-score strong{font-size:clamp(3.2rem,7vw,5.1rem)}
+.result-profile{display:grid;justify-items:center;gap:7px;margin:12px 0 4px!important;color:#5061b7;font:900 clamp(1.1rem,2.8vw,1.45rem) 'Baloo 2',sans-serif}
+.result-avatar{width:clamp(105px,19vw,155px);height:clamp(105px,19vw,155px);object-fit:contain;vertical-align:middle}
+.results-card .final-score{margin:2px 0 16px}.results-card .final-score strong{font-size:clamp(3.1rem,7vw,4.8rem)}.result-podium-help{margin:0!important;font-weight:900}
 .mini-ranking li{align-items:center}
 .mini-ranking li>span{display:flex;align-items:center;gap:6px}
 .mini-avatar{width:28px;height:28px;object-fit:contain;vertical-align:middle}

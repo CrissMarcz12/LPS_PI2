@@ -1,6 +1,6 @@
 import { completeGame, getProfiles, getSession, leaveGame, nextRound, restartGame, retryRound, saveProgress, selectProfile, sendLandmarks } from "./game.js";
 import { LocalHandCamera } from "./recognition.js";
-import { cameraReady, render, showState } from "./ui.js?v=10";
+import { cameraReady, render, showState } from "./ui.js?v=11";
 
 const THEMES = [["violet", "💜", "Violeta"], ["sky", "💙", "Azul"], ["mint", "💚", "Verde"], ["coral", "🧡", "Coral"]];
 const AVATARS = [["robo", "UTECHIE-ROBO", "/static/assets/avatars/robot-base.png"], ["llamabot", "UTECHIE-LLAMA", "/static/assets/avatars/robot-llama.png"], ["navibot", "UTECHIE-NAVIDAD", "/static/assets/avatars/robot-navidad.png"], ["perubot", "UTECHIE-PERÚ", "/static/assets/avatars/robot-peru.png"]];
@@ -351,7 +351,7 @@ async function toggleFullscreen() { if (document.fullscreenElement) await docume
 fullscreen.addEventListener("click", toggleFullscreen);
 document.querySelector("#exit-game").addEventListener("click", stopActivity);
 document.querySelectorAll(".start-fullscreen").forEach(button => button.addEventListener("click", toggleFullscreen));
-document.querySelector("#play-again").addEventListener("click", showProfileSelection);
+document.querySelector("#play-again")?.addEventListener("click", showProfileSelection);
 document.querySelector("#begin-player-flow").addEventListener("click", showProfileSelection);
 document.addEventListener("fullscreenchange", () => { const active = Boolean(document.fullscreenElement); document.body.classList.toggle("immersive", active); fullscreen.textContent = active ? "×" : "⛶"; fullscreen.setAttribute("aria-label", active ? "Salir de pantalla completa" : "Activar pantalla completa"); });
 showWelcome();

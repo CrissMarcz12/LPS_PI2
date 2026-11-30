@@ -58,10 +58,8 @@ export function render(state, saved = null) {
 }
 function renderResults(state, saved = null) {
   showState("results-state");
-  [["final-score",state.score],["final-correct",state.correctAnswers],["final-wrong",state.wrongAnswers],["final-streak",state.maxStreak],["final-accuracy",`${state.accuracy}%`]].forEach(([id,value]) => $(id).textContent=value);
+  $("final-score").textContent = state.score;
   const profile = saved?.profile;
   $("result-profile").innerHTML = profile ? `${avatarMarkup(profile.avatar, profile.name, "result-avatar")}<span>${escapeHtml(profile.name)}</span>` : "";
-  $("result-ranking").textContent = profile ? `Posición actual: #${profile.position} · ${profile.totalScore} estrellas acumuladas` : "Guardando resultado…";
-  $("ranking-list").innerHTML = (saved?.profiles || []).slice(0, 4).map(player => `<li class="theme-${escapeHtml(player.theme)}"><span>#${player.position} ${avatarMarkup(player.avatar, player.name, "mini-avatar")} ${escapeHtml(player.name)}</span><b>${player.totalScore} ⭐</b></li>`).join("");
 }
 export function cameraReady(active, message) { $("camera-dot").classList.toggle("active", active); $("camera-label").textContent = message; $("camera-message").classList.toggle("hidden", active); if (!active) $("camera-message").textContent = message; }
