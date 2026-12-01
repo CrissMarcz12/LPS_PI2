@@ -14,6 +14,7 @@ const lastButtonPressedAt = [0, 0, 0, 0];
 const BUTTON_DEBOUNCE_MS = 220;
 let buttonTransitionUntil = 0;
 let podiumOpen = false;
+let audioContext = null;
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[char]));
 const avatarMarkup = (avatar, name) => String(avatar || "").startsWith("/static/assets/avatars/")
   ? `<img src="${escapeHtml(avatar)}" alt="${escapeHtml(name)}">`
@@ -45,6 +46,31 @@ function paintSound(enabled) {
 function toggleSound() {
   paintSound(!soundEnabled);
   return sendToEsp32(soundEnabled ? "SILENCIO_OFF" : "SILENCIO_ON");
+}
+function prepareGameAudio() {
+  if (!soundEnabled || !window.AudioContext) return null;
+  audioContext ||= new AudioContext();
+  if (audioContext.state === "suspended") audioContext.resume().catch(() => undefined);
+  return audioContext;
+}
+function playGameSound(kind) {
+  if (!soundEnabled) return;
+  const context = prepareGameAudio();
+  if (!context) return;
+  const notes = kind === "correct" ? [[880, 0, .12], [1320, .14, .17]]
+    : kind === "incorrect" ? [[280, 0, .2]]
+      : [[523, 0, .12], [659, .14, .12], [784, .28, .16], [1047, .47, .34]];
+  const play = () => notes.forEach(([frequency, offset, duration]) => {
+    const oscillator = context.createOscillator(), gain = context.createGain(), start = context.currentTime + offset;
+    oscillator.type = kind === "incorrect" ? "sawtooth" : "sine";
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(.0001, start);
+    gain.gain.exponentialRampToValueAtTime(.07, start + .015);
+    gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(start); oscillator.stop(start + duration + .02);
+  });
+  if (context.state === "suspended") context.resume().then(play).catch(() => undefined); else play();
 }
 function stopHardwareFeedback() {
   if (hardwareErrorActive) sendToEsp32("DETENER_ERROR");
@@ -115,7 +141,7 @@ async function reconnectKnownBluetooth() {
   }
 }
 function syncHardwareFeedback(state) {
-  if (!bluetoothConnected() || !state?.result) return;
+  if (!state?.result) return;
   const key = `${state.result}:${state.currentRound}:${state.correctAnswers}:${state.wrongAnswers}:${state.score}`;
   if (["correct", "no_hand"].includes(state.result) && hardwareErrorActive) stopHardwareFeedback();
   if (state.result === "incorrect") {
@@ -124,14 +150,14 @@ function syncHardwareFeedback(state) {
     const now = performance.now();
     if (!lastErrorFeedbackAt || now - lastErrorFeedbackAt >= 1400) {
       lastErrorFeedbackAt = now;
-      hardwareErrorActive = true;
-      sendToEsp32("MAL");
+      hardwareErrorActive = bluetoothConnected();
+      sendToEsp32("MAL"); playGameSound("incorrect");
     }
     lastHardwareFeedback = key;
     return;
   }
   if (key === lastHardwareFeedback) return;
-  if (state.result === "correct") { lastHardwareFeedback = key; sendToEsp32("BIEN"); }
+  if (state.result === "correct") { lastHardwareFeedback = key; sendToEsp32("BIEN"); playGameSound("correct"); }
 }
 
 function clearTimers() {
@@ -274,19 +300,22 @@ async function stopActivity() { clearTimers(); camera?.stop(); stopHardwareFeedb
 async function finishActivity(state) {
   if (savingResult) return;
   savingResult = true; gameActive = false; clearTimers(); camera?.stop(); stopHardwareFeedback();
+  playGameSound("complete");
   const saved = await safely(completeGame);
   if (saved?.profiles) profiles = saved.profiles;
   podiumOpen = false; screenMode = "results"; render(state, saved);
 }
-async function endActivity() {
+async function endActivity(openPodium = false) {
   if (!gameActive || savingResult) return;
   savingResult = true;
   const state = await safely(getSession);
   clearTimers(); camera?.stop(); stopHardwareFeedback(); gameActive = false;
+  playGameSound("complete");
   const saved = await safely(leaveGame);
   if (saved?.profiles) profiles = saved.profiles;
   podiumOpen = false; screenMode = "results";
   if (state) render({...state, result: "completed"}, saved);
+  if (openPodium) await showPodium();
 }
 async function showPodium() {
   const data = await safely(getProfiles);
@@ -372,9 +401,12 @@ async function enterFullscreen() { const surface = document.documentElement; try
 async function toggleFullscreen() { if (document.fullscreenElement) await document.exitFullscreen(); else await enterFullscreen(); }
 fullscreen.addEventListener("click", toggleFullscreen);
 document.querySelector("#exit-game").addEventListener("click", stopActivity);
+document.querySelector("#finish-game").addEventListener("click", () => endActivity(true));
 document.querySelectorAll(".start-fullscreen").forEach(button => button.addEventListener("click", toggleFullscreen));
 document.querySelector("#play-again")?.addEventListener("click", showProfileSelection);
 document.querySelector("#begin-player-flow").addEventListener("click", showProfileSelection);
 document.addEventListener("fullscreenchange", () => { const active = Boolean(document.fullscreenElement); document.body.classList.toggle("immersive", active); fullscreen.textContent = active ? "×" : "⛶"; fullscreen.setAttribute("aria-label", active ? "Salir de pantalla completa" : "Activar pantalla completa"); });
 showWelcome();
 reconnectKnownBluetooth();
+document.addEventListener("pointerdown", prepareGameAudio, { once: true });
+document.addEventListener("keydown", prepareGameAudio, { once: true });

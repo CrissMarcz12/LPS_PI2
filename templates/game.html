@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>RimayMaki | Actividad</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=9">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/tablet-game.css') }}?v=13">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tablet-game.css') }}?v=14">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/results-avatars.css') }}?v=3">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/podium-overlay.css') }}?v=3">
 </head>
@@ -19,7 +19,7 @@
     <section id="start-state" class="start-state"><div class="start-orbit" aria-hidden="true"><i>★</i><i>✦</i><i>●</i></div><div class="start-brand">RM</div><p class="start-kicker">APRENDAMOS LENGUA DE SEÑAS</p><h1>RIMAY<span>MAKI</span></h1><h2 id="start-heading">Presiona botón 1 para comenzar</h2><p id="start-copy">Conecta el control y presiona el botón 1 para elegir tu aventurero.</p><button id="begin-player-flow" class="button primary" type="button">BOTÓN 1 · COMENZAR</button><div id="profile-grid" class="profile-grid hidden" aria-label="Elige un aventurero"></div><button id="bluetooth-connect" class="bluetooth-connect" type="button">⌁ CONECTAR ESP32</button><p id="bluetooth-status" class="bluetooth-status" role="status">Control Bluetooth sin conectar</p><button class="start-fullscreen" type="button">⛶ PANTALLA COMPLETA</button><a class="dashboard-link" href="/dashboard">🏆 VER PODIO</a></section>
     <section id="id-state" class="start-state hidden"><div class="start-orbit" aria-hidden="true"><i>★</i><i>✦</i><i>●</i></div><p class="start-kicker">TU IDENTIDAD DE JUEGO</p><div id="id-avatar" class="custom-avatar">🐻</div><h1 id="id-name">Maki</h1><h2>Escribe tu nombre</h2><p>En tablet o celular toca el campo y usa el teclado.<br>Con el control: <b>botón 1</b> cambia y <b>botón 2</b> confirma.</p><input id="player-code" class="player-code" type="text" maxlength="4" inputmode="text" autocapitalize="characters" autocomplete="off" aria-label="Nombre de cuatro caracteres" placeholder="____"><div class="name-actions"><button id="clear-name" type="button">BORRAR</button><button id="continue-name" type="button">CONTINUAR</button></div><p class="id-help">El nombre usa 4 letras o números.</p></section>
     <section id="empty-state" class="empty-state hidden"><span class="empty-icon">✦</span><p class="eyebrow">PREPARA TU PRÁCTICA</p><h1>Aún no hay modelos</h1><p>No existen letras entrenadas disponibles para jugar.</p><a class="button secondary" href="/">Volver al inicio</a></section>
-    <section id="game-state" class="hidden"><button id="exit-game" class="exit-game" type="button">SALIR ×</button>
+    <section id="game-state" class="hidden"><button id="finish-game" class="finish-game" type="button">TERMINAR Y VER PODIO</button><button id="exit-game" class="exit-game" type="button">SALIR ×</button>
       <div class="progress-track"><div id="progress-bar"></div></div>
       <div class="game-layout">
         <section class="camera-panel">
@@ -40,6 +40,6 @@
     <section id="podium-overlay" class="podium-overlay hidden" aria-live="polite"><p class="eyebrow">RIMAYMAKI</p><h1>🏆 Podio general</h1><p id="podium-arrival" class="podium-arrival"></p><div id="podium-cards" class="podium-cards"></div><ol id="podium-list" class="podium-list"></ol><p>Presiona el <b>botón 4</b> para volver al inicio.</p></section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
-  <script type="module" src="{{ url_for('static', filename='js/app.js') }}?v=38"></script>
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}?v=39"></script>
 </body>
 </html>
