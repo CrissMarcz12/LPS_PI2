@@ -213,9 +213,9 @@ function showAvatar(selector, avatar, name) {
   element.innerHTML = avatar.startsWith("/") ? `<img src="${avatar}" alt="${name}">` : avatar;
 }
 function paintCode() {
-  const active = characterIndex >= 0 ? ID_CHARACTERS[characterIndex] : "•";
-  const text = `${playerCode}${playerCode.length < 4 ? active : ""}`.padEnd(4, "•");
-  document.querySelector("#player-code").textContent = text.split("").join(" ");
+  const field = document.querySelector("#player-code");
+  const active = characterIndex >= 0 && playerCode.length < 4 ? ID_CHARACTERS[characterIndex] : "";
+  field.value = `${playerCode}${active}`;
 }
 function cycleCharacter() {
   if (playerCode.length >= 4) return;
@@ -227,14 +227,22 @@ function confirmCharacter() {
   if (characterIndex < 0) characterIndex = 0;
   playerCode += ID_CHARACTERS[characterIndex];
   characterIndex = -1; paintCode();
-  if (playerCode.length === 4) {
-    const avatarIndex = Math.max(0, AVATARS.findIndex(avatar => avatar[0] === selectedAvatar?.[0]));
-    chooseTheme(THEMES[avatarIndex]?.[0] || "violet");
-  }
+  if (playerCode.length === 4) continueWithName();
 }
 function eraseCharacter() {
   if (playerCode) playerCode = playerCode.slice(0, -1);
   characterIndex = -1; paintCode();
+}
+function updateNameFromKeyboard(value) {
+  playerCode = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+  characterIndex = -1;
+  paintCode();
+}
+function continueWithName() {
+  if (screenMode !== "id-entry") return;
+  if (playerCode.length !== 4) return document.querySelector("#player-code").focus();
+  const avatarIndex = Math.max(0, AVATARS.findIndex(avatar => avatar[0] === selectedAvatar?.[0]));
+  chooseTheme(THEMES[avatarIndex]?.[0] || "violet");
 }
 async function chooseTheme(theme) {
   if (!selectedAvatar || playerCode.length !== 4) return;
@@ -344,8 +352,16 @@ window.RimayMakiControls = { press(buttonNumber) {
 document.addEventListener("rimaymaki-button", event => window.RimayMakiControls.press(event.detail));
 document.querySelector("#bluetooth-connect").addEventListener("click", connectBluetooth);
 document.querySelector("#id-state").addEventListener("click", event => { if (event.target === document.querySelector("#id-state")) cycleCharacter(); });
+const nameField = document.querySelector("#player-code");
+nameField.addEventListener("input", () => updateNameFromKeyboard(nameField.value));
+document.querySelector("#clear-name").addEventListener("click", () => { playerCode = ""; characterIndex = -1; paintCode(); nameField.focus(); });
+document.querySelector("#continue-name").addEventListener("click", continueWithName);
 document.addEventListener("keydown", event => {
   if (screenMode !== "id-entry") return;
+  if (event.target === nameField) {
+    if (event.key === "Enter") { event.preventDefault(); continueWithName(); }
+    return;
+  }
   if (event.key === "Enter") { event.preventDefault(); confirmCharacter(); return; }
   if (event.key === "Backspace") { event.preventDefault(); eraseCharacter(); return; }
   event.preventDefault(); cycleCharacter();
