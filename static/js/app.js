@@ -315,7 +315,6 @@ async function endActivity(openPodium = false) {
   if (saved?.profiles) profiles = saved.profiles;
   podiumOpen = false; screenMode = "results";
   if (state) render({...state, result: "completed"}, saved);
-  if (openPodium) await showPodium();
 }
 async function showPodium() {
   const data = await safely(getProfiles);
@@ -369,7 +368,7 @@ window.RimayMakiControls = { press(buttonNumber) {
   }
   if (screenMode === "results") {
     if (button === 1) return showWelcome();
-    if (button === 4) return showPodium();
+    if (button === 4) return showWelcome();
     return;
   }
   if (!gameActive) return;
@@ -401,7 +400,10 @@ async function enterFullscreen() { const surface = document.documentElement; try
 async function toggleFullscreen() { if (document.fullscreenElement) await document.exitFullscreen(); else await enterFullscreen(); }
 fullscreen.addEventListener("click", toggleFullscreen);
 document.querySelector("#exit-game").addEventListener("click", stopActivity);
-document.querySelector("#finish-game").addEventListener("click", () => endActivity(true));
+document.querySelector("#finish-game").textContent = "TERMINAR PARTIDA";
+document.querySelector("#finish-game").addEventListener("click", () => endActivity());
+document.querySelector(".result-podium-help").textContent = "Botón 4: volver al inicio. El puntaje no se guarda.";
+document.querySelector(".dashboard-link")?.remove();
 document.querySelectorAll(".start-fullscreen").forEach(button => button.addEventListener("click", toggleFullscreen));
 document.querySelector("#play-again")?.addEventListener("click", showProfileSelection);
 document.querySelector("#begin-player-flow").addEventListener("click", showProfileSelection);

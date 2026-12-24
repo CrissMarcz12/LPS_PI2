@@ -7,10 +7,10 @@ import threading
 from uuid import uuid4
 import webbrowser
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, session
-from config import DATABASE_PATH, DATABASE_URL, MODELS_DIR, SEQUENCE_LENGTH
+from config import MODELS_DIR, SEQUENCE_LENGTH
 from features.labels import normalize_label
 from game.controller import GameController
-from game.database import GameDatabase, THEMES
+from game.database import AVATARS, THEMES
 from training.controller import TrainingController
 from training.storage import initialize_storage, reference_path
 
@@ -28,14 +28,11 @@ def create_app() -> Flask:
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "rimaymaki-local-development-key")
     app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
     initialize_storage()
-    database = GameDatabase(DATABASE_PATH, DATABASE_URL)
-    database.initialize()
     controllers: dict[str, GameController] = {}
     controllers_lock = threading.Lock()
     training = TrainingController()
     app.extensions["rimaymaki_controllers"] = controllers
     app.extensions["rimaymaki_training"] = training
-    app.extensions["rimaymaki_database"] = database
 
     def client_id() -> str:
         if "rimaymaki_client_id" not in session:
@@ -67,8 +64,7 @@ def create_app() -> Flask:
 
     @app.get("/dashboard")
     def dashboard():
-        """Panel local para el docente: ranking persistente de los avatares."""
-        return render_template("dashboard.html")
+        return redirect("/game")
 
     @app.get("/api/lab/rm-7f3a/entrenar")
     def training_page():
@@ -110,58 +106,45 @@ def create_app() -> Flask:
 
     @app.get("/api/profiles")
     def profiles():
-        selected = session.get("rimaymaki_profile_id")
-        return jsonify({"profiles": database.profiles(), "selectedProfileId": selected})
+        return jsonify({"profiles": [], "selectedProfileId": session.get("rimaymaki_profile_id")})
 
     @app.post("/api/profiles/select")
     def select_profile():
         data = request.get_json(silent=True) or {}
         try:
-            profile = database.choose_profile(str(data.get("avatarId", "")), str(data.get("code", "")), str(data.get("theme", "")))
+            avatar_id = str(data.get("avatarId", ""))
+            code = str(data.get("code", ""))
+            theme = str(data.get("theme", ""))
+            if avatar_id not in AVATARS or theme not in THEMES or len(code) != 4 or any(c not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" for c in code):
+                raise ValueError("El nombre debe tener cuatro letras o números.")
+            profile = {"id": f"{avatar_id}-{code}", "name": code, "avatar": AVATARS[avatar_id][1], "theme": theme}
             session["rimaymaki_profile_id"] = profile["id"]
-            return jsonify({"success": True, "profile": profile, "profiles": database.profiles()})
+            session["rimaymaki_profile"] = profile
+            return jsonify({"success": True, "profile": profile, "profiles": []})
         except ValueError as exc:
             return jsonify({"success": False, "message": str(exc)}), 400
 
     @app.post("/api/game/progress")
     def game_progress():
-        profile_id = session.get("rimaymaki_profile_id")
-        data = request.get_json(silent=True) or {}
-        if not profile_id:
+        if not session.get("rimaymaki_profile"):
             return jsonify({"success": False, "message": "Elige un aventurero antes de jugar."}), 400
-        try:
-            profile = database.update_progress(str(profile_id), data)
-            return jsonify({"success": True, "profile": profile, "profiles": database.profiles()})
-        except ValueError as exc:
-            return jsonify({"success": False, "message": str(exc)}), 400
+        return jsonify({"success": True, "profile": session["rimaymaki_profile"], "profiles": []})
 
     @app.post("/api/game/complete")
     def complete_game():
-        profile_id = session.get("rimaymaki_profile_id")
-        if not profile_id:
+        profile = session.get("rimaymaki_profile")
+        if not profile:
             return jsonify({"success": False, "message": "Elige un aventurero antes de jugar."}), 400
-        state = controller().completed_once()
-        if state is None:
-            return jsonify({"success": True, "saved": False, "profile": database.profile(profile_id), "profiles": database.profiles()})
-        try:
-            profile = database.record_game(str(profile_id), state)
-            return jsonify({"success": True, "saved": True, "profile": profile, "profiles": database.profiles()})
-        except ValueError as exc:
-            return jsonify({"success": False, "message": str(exc)}), 400
+        controller().completed_once()
+        return jsonify({"success": True, "saved": False, "profile": profile, "profiles": []})
 
     @app.post("/api/game/leave")
     def leave_game():
-        profile_id = session.get("rimaymaki_profile_id")
-        if not profile_id:
+        profile = session.get("rimaymaki_profile")
+        if not profile:
             return jsonify({"success": False, "message": "Elige un aventurero antes de jugar."}), 400
-        state = controller().finish_once()
-        if state is None:
-            return jsonify({"success": True, "saved": False, "profiles": database.profiles()})
-        try:
-            profile = database.record_game(str(profile_id), state)
-            return jsonify({"success": True, "saved": True, "profile": profile, "profiles": database.profiles()})
-        except ValueError as exc:
-            return jsonify({"success": False, "message": str(exc)}), 400
+        controller().finish_once()
+        return jsonify({"success": True, "saved": False, "profile": profile, "profiles": []})
 
     @app.post("/api/next")
     def next_round():
